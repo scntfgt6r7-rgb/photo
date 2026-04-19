@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>튼튼반 숲속 포토부스</title>
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --frame-bg: #ffffff; --frame-border: #ffccbc; }
+        body { 
+            margin: 0; 
+            /* 아기자기한 일러스트 느낌의 배경 */
+            background: #f0f7ee url('https://img.freepik.com/free-vector/hand-painted-watercolor-nature-background_23-2148941599.jpg') no-repeat center center fixed;
+            background-size: cover;
+            font-family: 'Gaegu', cursive; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            height: 100vh; 
+            overflow: hidden; 
+        }
+
+        /* 아기자기한 아이콘 장식 */
+        .bg-deco { position: absolute; z-index: 1; opacity: 0.9; pointer-events: none; }
+        
+        #main-view { 
+            display: flex; 
+            width: 90vw; 
+            height: 80vh; 
+            gap: 40px; 
+            align-items: center; 
+            justify-content: center; 
+            margin-top: 40px; 
+            background: rgba(255, 255, 255, 0.4); 
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 60px;
+            border: 8px solid rgba(168, 213, 186, 0.5);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        
+        #left-side { 
+            flex: 1.4; 
+            height: 85%; 
+            border: 15px solid #ffffff;
+            outline: 10px solid #a8d5ba;
+            border-radius: 40px; 
+            overflow: hidden; 
+            position: relative; 
+            background: #000; 
+        }
+        video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+
+        /* 안내 멘트 */
+        #guide-msg { 
+            position: absolute; top: 15%; left: 50%; transform: translateX(-50%); 
+            font-size: 5rem; color: #fff; text-shadow: 3px 3px 15px rgba(0,0,0,0.8); 
+            z-index: 20; display: none; width: 100%; text-align: center; font-weight: bold;
+        }
+
+        /* 결과물 프레임 (이 영역 전체를 저장) */
+        #result-frame { 
+            width: 420px; 
+            height: 100%; 
+            background: var(--frame-bg); 
+            border: 15px solid var(--frame-border); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 15px; 
+            box-sizing: border-box; 
+            border-radius: 10px; 
+            position: relative; 
+            box-shadow: 10px 10px 30px rgba(0,0,0,0.1);
+        }
+        /* 슬롯 비율 조정 */
+        .slot { 
+            width: 100%; 
+            height: 25%; /* 약간 줄여 비율 공간 확보 */
+            background: #f0f0f0; 
+            margin: 10px 0; 
+            border-radius: 5px; 
+            overflow: hidden; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        /* 이미지 비율 유지 핵심 CSS */
+        .slot img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; /* 비율 유지하며 슬롯 꽉 채움 (찌그러짐 방지) */
+        } 
+        
+        #title-text { font-size: 2rem; color: #5d4037; margin: 10px 0; text-align: center; }
+        #footer-text { margin-top: auto; font-size: 1.4rem; color: #8d6e63; margin-bottom: 10px; }
+        .deco-icon { position: absolute; font-size: 25px; }
+
+        /* 버튼 및 설정 */
+        .controls { position: fixed; bottom: 20px; display: flex; gap: 15px; z-index: 100; }
+        button { 
+            padding: 12px 25px; font-size: 1.3rem; border-radius: 30px; border: none; cursor: pointer; 
+            background: #7b9e77; color: white; box-shadow: 0 4px #5d7a59; transition: 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+
+        /* 설정 모달 */
+        #settings-modal { 
+            display: none; 
+            position: fixed; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            background: white; 
+            padding: 25px; 
+            border-radius: 30px; 
+            border: 8px solid #a8d5ba; 
+            z-index: 1000; 
+            box-shadow: 0 0 50px rgba(0,0,0,0.3); 
+            width: 380px; 
+        }
+        .setting-item { margin-bottom: 15px; display: flex; flex-direction: column; gap: 8px; }
+        .color-row { flex-direction: row; justify-content: space-between; align-items: center; }
+        .color-preview { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #ccc; display: inline-block; vertical-align: middle; }
+    </style>
+</head>
+<body>
+
+<div class="bg-deco" style="top: 20px; left: 30px; font-size: 80px;">🌳</div>
+<div class="bg-deco" style="bottom: 40px; left: 50px; font-size: 70px;">🌼</div>
+<div class="bg-deco" style="top: 40px; right: 60px; font-size: 90px;">🌿</div>
+<div class="bg-deco" style="bottom: 30px; right: 40px; font-size: 80px;">🍄</div>
+
+<div id="main-view">
+    <div id="left-side">
+        <div id="guide-msg">귀엽게~!</div>
+        <video id="video" autoplay playsinline></video>
+        <div id="countdown" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); font-size:12rem; color:white; display:none; text-shadow: 4px 4px 10px rgba(0,0,0,0.5); z-index: 30;">3</div>
+    </div>
+
+    <div id="result-frame">
+        <div class="deco-icon" style="top:5px; left:10px;">🍃</div>
+        <div class="deco-icon" style="top:5px; right:10px;">🦋</div>
+        <h1 id="title-text">🌸 튼튼반 숲속 패션쇼 🌿</h1>
+        <div class="slot" id="slot-0"></div>
+        <div class="slot" id="slot-1"></div>
+        <div class="slot" id="slot-2"></div>
+        <div id="footer-text">🧵 2026. 04. 19. 튼튼반 ✂️</div>
+    </div>
+</div>
+
+<div class="controls">
+    <button onclick="startSequence()" style="background:#ff7043; box-shadow: 0 4px #d84315;">📸 사진 찍기</button>
+    <button onclick="saveImage()" style="background:#4caf50; box-shadow: 0 4px #2e7d32;">💾 사진 저장</button>
+    <button onclick="toggleSettings()" style="background:#9e9e9e; box-shadow: 0 4px #616161;">⚙️ 디자인 설정</button>
+</div>
+
+<div id="settings-modal">
+    <h2 style="text-align:center; color:#5d4037;">🎨 디자인 설정</h2>
+    <div class="setting-item">
+        <span>상단 문구:</span>
+        <input type="text" id="textInput" value="🌸 튼튼반 숲속 패션쇼 🌿" style="padding:8px; border-radius:10px; border:1px solid #ccc;">
+    </div>
+    <div class="setting-item">
+        <span>하단 문구:</span>
+        <input type="text" id="footerInput" value="🧵 2026. 04. 19. 튼튼반 ✂️" style="padding:8px; border-radius:10px; border:1px solid #ccc;">
+    </div>
+    <div class="setting-item color-row">
+        <span>프레임 배경: <div id="bg-preview" class="color-preview" style="background-color: #ffffff;"></div></span>
+        <input type="color" id="bgColor" value="#ffffff" oninput="updateColorPreview('bg', this.value)">
+    </div>
+    <div class="setting-item color-row">
+        <span>테두리 색상: <div id="border-preview" class="color-preview" style="background-color: #ffccbc;"></div></span>
+        <input type="color" id="borderColor" value="#ffccbc" oninput="updateColorPreview('border', this.value)">
+    </div>
+    <button onclick="applySettings()" style="width:100%; background:#7b9e77;">설정 완료</button>
+</div>
+
+<canvas id="canvas" style="display:none;"></canvas>
+<audio id="shutter-sound" src="https://assets.mixkit.co/active_storage/sfx/2856/2856-preview.mp3"></audio>
+
+<script>
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const shutter = document.getElementById('shutter-sound');
+    const guideMsg = document.getElementById('guide-msg');
+    const messages = ["귀엽게~!", "깜찍하게~!", "마지막으로~!"];
+
+    // 고해상도 및 비율 설정을 선호
+    navigator.mediaDevices.getUserMedia({ 
+        video: { 
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            aspectRatio: { ideal: 1.7777777778 } // 16:9 권장
+        } 
+    }).then(s => video.srcObject = s);
+
+    function toggleSettings() {
+        const modal = document.getElementById('settings-modal');
+        modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function updateColorPreview(type, val) {
+        document.getElementById(type + '-preview').style.backgroundColor = val;
+    }
+
+    function applySettings() {
+        document.getElementById('title-text').innerText = document.getElementById('textInput').value;
+        document.getElementById('footer-text').innerText = document.getElementById('footerInput').value;
+        document.getElementById('result-frame').style.backgroundColor = document.getElementById('bgColor').value;
+        document.getElementById('result-frame').style.borderColor = document.getElementById('borderColor').value;
+        toggleSettings();
+    }
+
+    async function startSequence() {
+        // 사진 초기화
+        for(let j=0; j<3; j++) {
+            const slot = document.getElementById('slot-'+j);
+            slot.innerHTML = '';
+            slot.style.background = '#f0f0f0'; // 초기 색상
+        }
+
+        for(let i=0; i<3; i++) {
+            guideMsg.innerText = messages[i];
+            guideMsg.style.display = 'block';
+
+            await new Promise(r => {
+                let count = 3;
+                const cd = document.getElementById('countdown');
+                cd.style.display = 'block';
+                cd.innerText = count;
+                const timer = setInterval(() => {
+                    count--;
+                    if(count <= 0) {
+                        clearInterval(timer);
+                        cd.style.display = 'none';
+                        guideMsg.style.display = 'none';
+                        shutter.play(); 
+                        capture(i);
+                        r();
+                    }
+                    cd.innerText = count;
+                }, 1000);
+            });
+            await new Promise(r => setTimeout(r, 800)); 
+        }
+    }
+
+    function capture(index) {
+        // 카메라의 원본 해상도를 가져옴
+        const videoWidth = video.videoWidth;
+        const videoHeight = video.videoHeight;
+        
+        // 찌그러짐 방지를 위해 원본 비율 계산
+        canvas.width = videoWidth;
+        canvas.height = videoHeight;
+        const ctx = canvas.getContext('2d');
+        
+        // 좌우 반전 보정
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        
+        // 원본 비율대로 그리기
+        ctx.drawImage(video, 0, 0, videoWidth, videoHeight);
+        
+        const img = document.createElement('img');
+        img.src = canvas.toDataURL('image/png');
+        
+        const slot = document.getElementById('slot-'+index);
+        slot.innerHTML = '';
+        slot.appendChild(img);
+        slot.style.background = 'none'; // 배경 제거
+    }
+
+    function saveImage() {
+        const frame = document.getElementById("result-frame");
+        
+        // html2canvas 설정 최적화
+        html2canvas(frame, { 
+            scale: 2, // 고화질 저장
+            useCORS: true, // 외부 이미지 허용
+            logging: false,
+            backgroundColor: null // 투명 배경 유지
+        }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `튼튼반_숲속추억_${new Date().getTime()}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+        });
+    }
+</script>
+</body>
+</html>
